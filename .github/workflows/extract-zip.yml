@@ -3,9 +3,6 @@ name: Extract ZIP Project
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   extract:
     runs-on: ubuntu-latest
@@ -13,39 +10,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: true
 
-      - name: Check and extract ZIP
+      - name: Extract Mobile Zone ZIP
         shell: bash
         run: |
           set -e
           ZIP_FILE="Mobile_Zone_Android_APK_Project.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "::error::ZIP not found in repository root: $ZIP_FILE"
-            echo "Upload the ZIP file to the top level of the repository."
+            echo "::error::ZIP file not found in repository root."
             exit 1
           fi
 
-          unzip -o "$ZIP_FILE" -d .
-          echo "ZIP extracted successfully."
+          mkdir -p extracted
+          unzip -o "$ZIP_FILE" -d extracted
+          echo "ZIP extraction completed."
 
-      - name: Commit and push extracted files
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No new changes to commit. Extraction is already up to date."
-            exit 0
-          fi
-
-          git commit -m "Extract Mobile Zone Android project"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Upload extracted project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mobile-Zone-Extracted-Project
+          path: extracted/
+          if-no-files-found: error
